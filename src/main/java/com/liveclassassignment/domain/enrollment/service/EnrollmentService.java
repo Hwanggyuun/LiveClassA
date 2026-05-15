@@ -16,6 +16,7 @@ import com.liveclassassignment.domain.enrollment.dto.EnrollmentResponse;
 import com.liveclassassignment.domain.waitlist.dto.WaitlistResponse;
 import com.liveclassassignment.domain.waitlist.service.WaitlistService;
 import java.time.Duration;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
@@ -77,13 +78,40 @@ public class EnrollmentService {
         return EnrollmentResponse.from(enrollment);
     }
 
-    @Transactional
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public EnrollmentResponse cancel(Long enrollmentId, Long classmateId) {
+        Long classId = enrollmentRepository.findLiveClassIdById(enrollmentId)
+                .orElseThrow(() -> new CustomException(ErrorCode.ENROLLMENT_NOT_FOUND));
+        String lockKey = "class:%d:enroll".formatted(classId);
+        return redisLockManager.executeWithLock(
+                lockKey,
+                Duration.ofSeconds(3),
+                Duration.ofSeconds(10),
+                () -> transactionTemplate.execute(status -> cancelWithLock(enrollmentId, classmateId))
+        );
+    }
+
+    private EnrollmentResponse cancelWithLock(Long enrollmentId, Long classmateId) {
         Enrollment enrollment = enrollmentRepository.findById(enrollmentId)
                 .orElseThrow(() -> new CustomException(ErrorCode.ENROLLMENT_NOT_FOUND));
         validateOwner(enrollment, classmateId);
         enrollment.cancel();
-        return EnrollmentResponse.from(enrollment);
+        EnrollmentResponse response = EnrollmentResponse.from(enrollment);
+
+        promoteNextWaitlist(enrollment.getLiveClass());
+
+        return response;
+    }
+
+    private void promoteNextWaitlist(LiveClass liveClass) {
+        Optional<Long> nextClassmateId = waitlistService.popNextClassmateId(liveClass.getId());
+        if (nextClassmateId.isEmpty()) {
+            return;
+        }
+
+        Classmate nextClassmate = classmateRepository.findById(nextClassmateId.get())
+                .orElseThrow(() -> new CustomException(ErrorCode.CLASSMATE_NOT_FOUND));
+        enrollmentRepository.save(new Enrollment(liveClass, nextClassmate));
     }
 
     private void validateOwner(Enrollment enrollment, Long classmateId) {
