@@ -1,5 +1,6 @@
 package com.liveclassassignment.domain.classes.controller;
 
+import com.liveclassassignment.common.dto.CursorPageResponse;
 import com.liveclassassignment.domain.auth.dto.AuthMember;
 import com.liveclassassignment.domain.auth.service.AuthService;
 import com.liveclassassignment.domain.classes.dto.ClassEnrollmentResponse;
@@ -52,12 +53,14 @@ public class ClassController {
     }
 
     @GetMapping("/{classId}/enrollments")
-    public List<ClassEnrollmentResponse> findEnrollments(
+    public CursorPageResponse<ClassEnrollmentResponse> findEnrollments(
             @RequestHeader("Authorization") String authorizationHeader,
-            @PathVariable Long classId
+            @PathVariable Long classId,
+            @RequestParam(required = false) Long cursorId,
+            @RequestParam(defaultValue = "20") int size
     ) {
         AuthMember creater = authService.requireCreater(authorizationHeader);
-        return classService.findEnrollments(classId, creater.memberId());
+        return classService.findEnrollments(classId, creater.memberId(), cursorId, size);
     }
 
     @PatchMapping("/{classId}/open")

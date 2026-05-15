@@ -1,5 +1,6 @@
 package com.liveclassassignment.domain.classmate.controller;
 
+import com.liveclassassignment.common.dto.CursorPageResponse;
 import com.liveclassassignment.domain.auth.dto.AuthMember;
 import com.liveclassassignment.domain.auth.service.AuthService;
 import com.liveclassassignment.domain.classmate.dto.ClassmateResponse;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -34,14 +36,16 @@ public class ClassmateController {
     }
 
     @GetMapping("/{classmateId}/enrollments")
-    public List<EnrollmentResponse> findEnrollments(
+    public CursorPageResponse<EnrollmentResponse> findEnrollments(
             @RequestHeader("Authorization") String authorizationHeader,
-            @PathVariable Long classmateId
+            @PathVariable Long classmateId,
+            @RequestParam(required = false) Long cursorId,
+            @RequestParam(defaultValue = "20") int size
     ) {
         AuthMember classmate = authService.requireClassmate(authorizationHeader);
         if (!classmate.memberId().equals(classmateId)) {
             throw new IllegalStateException("Only own enrollments can be viewed.");
         }
-        return classmateService.findEnrollments(classmateId);
+        return classmateService.findEnrollments(classmateId, cursorId, size);
     }
 }
