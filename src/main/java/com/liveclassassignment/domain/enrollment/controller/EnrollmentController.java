@@ -2,6 +2,7 @@ package com.liveclassassignment.domain.enrollment.controller;
 
 import com.liveclassassignment.domain.auth.dto.AuthMember;
 import com.liveclassassignment.domain.auth.service.AuthService;
+import com.liveclassassignment.domain.enrollment.dto.EnrollmentApplyResponse;
 import com.liveclassassignment.domain.enrollment.dto.EnrollmentResponse;
 import com.liveclassassignment.domain.enrollment.service.EnrollmentService;
 import lombok.RequiredArgsConstructor;
@@ -24,7 +25,7 @@ public class EnrollmentController {
 
     @PostMapping("/classes/{classId}")
     @ResponseStatus(HttpStatus.CREATED)
-    public EnrollmentResponse enroll(
+    public EnrollmentApplyResponse enroll(
             @RequestHeader("Authorization") String authorizationHeader,
             @PathVariable Long classId
     ) {

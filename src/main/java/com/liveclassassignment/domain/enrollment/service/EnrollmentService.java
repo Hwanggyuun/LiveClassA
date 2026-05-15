@@ -2,6 +2,7 @@ package com.liveclassassignment.domain.enrollment.service;
 
 import com.liveclassassignment.domain.classmate.entity.Classmate;
 import com.liveclassassignment.domain.classmate.repository.ClassmateRepository;
+import com.liveclassassignment.domain.enrollment.dto.EnrollmentApplyResponse;
 import com.liveclassassignment.domain.enrollment.entity.Enrollment;
 import com.liveclassassignment.domain.enrollment.repository.EnrollmentRepository;
 import com.liveclassassignment.domain.enrollment.entity.EnrollmentStatus;
@@ -10,6 +11,8 @@ import com.liveclassassignment.domain.classes.repository.ClassRepository;
 import com.liveclassassignment.domain.classes.entity.ClassStatus;
 import com.liveclassassignment.infrastructure.lock.RedisLockManager;
 import com.liveclassassignment.domain.enrollment.dto.EnrollmentResponse;
+import com.liveclassassignment.domain.waitlist.dto.WaitlistResponse;
+import com.liveclassassignment.domain.waitlist.service.WaitlistService;
 import java.time.Duration;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -27,9 +30,10 @@ public class EnrollmentService {
     private final EnrollmentRepository enrollmentRepository;
     private final RedisLockManager redisLockManager;
     private final TransactionTemplate transactionTemplate;
+    private final WaitlistService waitlistService;
 
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
-    public EnrollmentResponse enroll(Long classId, Long classmateId) {
+    public EnrollmentApplyResponse enroll(Long classId, Long classmateId) {
         String lockKey = "class:%d:enroll".formatted(classId);
         return redisLockManager.executeWithLock(
                 lockKey,
@@ -39,7 +43,7 @@ public class EnrollmentService {
         );
     }
 
-    private EnrollmentResponse enrollWithLock(Long classId, Long classmateId) {
+    private EnrollmentApplyResponse enrollWithLock(Long classId, Long classmateId) {
         LiveClass liveClass = classRepository.findById(classId)
                 .orElseThrow(() -> new IllegalArgumentException("Class not found: " + classId));
         Classmate classmate = classmateRepository.findById(classmateId)
@@ -54,10 +58,12 @@ public class EnrollmentService {
                 EnrollmentStatus.CANCELLED
         );
         if (currentEnrollmentCount >= liveClass.getCapacity()) {
-            throw new IllegalStateException("Class capacity exceeded.");
+            WaitlistResponse waitlist = waitlistService.join(classId, classmateId);
+            return EnrollmentApplyResponse.waitlisted(waitlist);
         }
 
-        return EnrollmentResponse.from(enrollmentRepository.save(new Enrollment(liveClass, classmate)));
+        EnrollmentResponse enrollment = EnrollmentResponse.from(enrollmentRepository.save(new Enrollment(liveClass, classmate)));
+        return EnrollmentApplyResponse.enrolled(enrollment);
     }
 
     @Transactional
