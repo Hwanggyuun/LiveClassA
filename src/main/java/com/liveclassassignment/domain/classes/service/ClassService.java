@@ -1,5 +1,6 @@
 package com.liveclassassignment.domain.classes.service;
 
+import com.liveclassassignment.domain.classes.dto.ClassEnrollmentResponse;
 import com.liveclassassignment.domain.enrollment.repository.EnrollmentRepository;
 import com.liveclassassignment.domain.enrollment.entity.EnrollmentStatus;
 import com.liveclassassignment.domain.classes.entity.LiveClass;
@@ -60,6 +61,16 @@ public class ClassService {
         );
 
         return ClassDetailResponse.from(liveClass, currentEnrollmentCount);
+    }
+
+    public List<ClassEnrollmentResponse> findEnrollments(Long classId, Long createrId) {
+        LiveClass liveClass = classRepository.findById(classId)
+                .orElseThrow(() -> new IllegalArgumentException("Class not found: " + classId));
+        validateOwner(liveClass, createrId);
+
+        return enrollmentRepository.findAllByLiveClass_Id(classId).stream()
+                .map(ClassEnrollmentResponse::from)
+                .toList();
     }
 
     @Transactional

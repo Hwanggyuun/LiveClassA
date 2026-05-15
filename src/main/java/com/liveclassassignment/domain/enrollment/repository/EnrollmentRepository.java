@@ -10,4 +10,6 @@ public interface EnrollmentRepository extends JpaRepository<Enrollment, Long> {
     long countByLiveClass_IdAndStatusNot(Long classId, EnrollmentStatus status);
 
     List<Enrollment> findAllByClassmate_Id(Long classmateId);
+
+    List<Enrollment> findAllByLiveClass_Id(Long classId);
 }

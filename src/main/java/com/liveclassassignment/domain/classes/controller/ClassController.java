@@ -2,6 +2,7 @@ package com.liveclassassignment.domain.classes.controller;
 
 import com.liveclassassignment.domain.auth.dto.AuthMember;
 import com.liveclassassignment.domain.auth.service.AuthService;
+import com.liveclassassignment.domain.classes.dto.ClassEnrollmentResponse;
 import com.liveclassassignment.domain.classes.dto.CreateClassRequest;
 import com.liveclassassignment.domain.classes.dto.ClassDetailResponse;
 import com.liveclassassignment.domain.classes.dto.ClassResponse;
@@ -48,6 +49,15 @@ public class ClassController {
     @GetMapping("/{classId}")
     public ClassDetailResponse findDetail(@PathVariable Long classId) {
         return classService.findDetail(classId);
+    }
+
+    @GetMapping("/{classId}/enrollments")
+    public List<ClassEnrollmentResponse> findEnrollments(
+            @RequestHeader("Authorization") String authorizationHeader,
+            @PathVariable Long classId
+    ) {
+        AuthMember creater = authService.requireCreater(authorizationHeader);
+        return classService.findEnrollments(classId, creater.memberId());
     }
 
     @PatchMapping("/{classId}/open")
