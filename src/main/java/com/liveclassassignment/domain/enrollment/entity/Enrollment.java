@@ -15,6 +15,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -32,6 +33,8 @@ import lombok.NoArgsConstructor;
 )
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Enrollment {
+
+    private static final int CANCELLABLE_DAYS = 7;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -63,12 +66,17 @@ public class Enrollment {
         this.requestedAt = LocalDateTime.now();
     }
 
-    public void confirmPayment() {
+    public void confirmEnrollment() {
         this.status = EnrollmentStatus.CONFIRMED;
         this.confirmedAt = LocalDateTime.now();
     }
 
     public void cancel() {
+        LocalDateTime cancelDeadline = requestedAt.plus(CANCELLABLE_DAYS, ChronoUnit.DAYS);
+        if (LocalDateTime.now().isAfter(cancelDeadline)) {
+            throw new IllegalStateException("Enrollment can only be cancelled within 7 days.");
+        }
+
         this.status = EnrollmentStatus.CANCELLED;
         this.cancelledAt = LocalDateTime.now();
     }
