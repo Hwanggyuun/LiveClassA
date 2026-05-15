@@ -1,0 +1,82 @@
+package com.liveclassassignment.domain.enrollment.service;
+
+import com.liveclassassignment.domain.classmate.entity.Classmate;
+import com.liveclassassignment.domain.classmate.repository.ClassmateRepository;
+import com.liveclassassignment.domain.enrollment.entity.Enrollment;
+import com.liveclassassignment.domain.enrollment.repository.EnrollmentRepository;
+import com.liveclassassignment.domain.enrollment.entity.EnrollmentStatus;
+import com.liveclassassignment.domain.classes.entity.LiveClass;
+import com.liveclassassignment.domain.classes.repository.ClassRepository;
+import com.liveclassassignment.domain.classes.entity.ClassStatus;
+import com.liveclassassignment.infrastructure.lock.RedisLockManager;
+import com.liveclassassignment.domain.enrollment.dto.EnrollmentResponse;
+import java.time.Duration;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class EnrollmentService {
+
+    private final ClassRepository classRepository;
+    private final ClassmateRepository classmateRepository;
+    private final EnrollmentRepository enrollmentRepository;
+    private final RedisLockManager redisLockManager;
+
+    @Transactional
+    public EnrollmentResponse enroll(Long classId, Long classmateId) {
+        String lockKey = "class:%d:enroll".formatted(classId);
+        return redisLockManager.executeWithLock(
+                lockKey,
+                Duration.ofSeconds(3),
+                () -> enrollWithLock(classId, classmateId)
+        );
+    }
+
+    private EnrollmentResponse enrollWithLock(Long classId, Long classmateId) {
+        LiveClass liveClass = classRepository.findById(classId)
+                .orElseThrow(() -> new IllegalArgumentException("Class not found: " + classId));
+        Classmate classmate = classmateRepository.findById(classmateId)
+                .orElseThrow(() -> new IllegalArgumentException("Classmate not found: " + classmateId));
+
+        if (liveClass.getStatus() != ClassStatus.OPEN) {
+            throw new IllegalStateException("Class is not open for enrollment.");
+        }
+
+        long currentEnrollmentCount = enrollmentRepository.countByLiveClass_IdAndStatusNot(
+                classId,
+                EnrollmentStatus.CANCELLED
+        );
+        if (currentEnrollmentCount >= liveClass.getCapacity()) {
+            throw new IllegalStateException("Class capacity exceeded.");
+        }
+
+        return EnrollmentResponse.from(enrollmentRepository.save(new Enrollment(liveClass, classmate)));
+    }
+
+    @Transactional
+    public EnrollmentResponse confirmPayment(Long enrollmentId, Long classmateId) {
+        Enrollment enrollment = enrollmentRepository.findById(enrollmentId)
+                .orElseThrow(() -> new IllegalArgumentException("Enrollment not found: " + enrollmentId));
+        validateOwner(enrollment, classmateId);
+        enrollment.confirmPayment();
+        return EnrollmentResponse.from(enrollment);
+    }
+
+    @Transactional
+    public EnrollmentResponse cancel(Long enrollmentId, Long classmateId) {
+        Enrollment enrollment = enrollmentRepository.findById(enrollmentId)
+                .orElseThrow(() -> new IllegalArgumentException("Enrollment not found: " + enrollmentId));
+        validateOwner(enrollment, classmateId);
+        enrollment.cancel();
+        return EnrollmentResponse.from(enrollment);
+    }
+
+    private void validateOwner(Enrollment enrollment, Long classmateId) {
+        if (!enrollment.getClassmate().getId().equals(classmateId)) {
+            throw new IllegalStateException("Only the enrollment classmate can change enrollment status.");
+        }
+    }
+}

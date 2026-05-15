@@ -1,0 +1,99 @@
+services:
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: live-class-nginx
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      app1:
+        condition: service_started
+      app2:
+        condition: service_started
+    networks:
+      - live-class-network
+
+  app1:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: live-class-app1
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/live_class?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+      SPRING_DATASOURCE_USERNAME: liveclass
+      SPRING_DATASOURCE_PASSWORD: liveclass
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      JPA_DDL_AUTO: update
+    expose:
+      - "8080"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - live-class-network
+
+  app2:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: live-class-app2
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/live_class?serverTimezone=Asia/Seoul&characterEncoding=UTF-8
+      SPRING_DATASOURCE_USERNAME: liveclass
+      SPRING_DATASOURCE_PASSWORD: liveclass
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      JPA_DDL_AUTO: update
+    expose:
+      - "8080"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - live-class-network
+
+  redis:
+    image: redis:7.4-alpine
+    container_name: live-class-redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - live-class-network
+
+  mysql:
+    image: mysql:8.4
+    container_name: live-class-mysql
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_DATABASE: live_class
+      MYSQL_USER: liveclass
+      MYSQL_PASSWORD: liveclass
+      MYSQL_ROOT_PASSWORD: root
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u liveclass -pliveclass"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks:
+      - live-class-network
+
+networks:
+  live-class-network:
+    driver: bridge
+
+volumes:
+  mysql-data:
