@@ -33,11 +33,6 @@ public class ClassmateController {
         return classmateService.create(request);
     }
 
-    @GetMapping
-    public List<ClassmateResponse> findAll() {
-        return classmateService.findAll();
-    }
-
     @GetMapping("/{classmateId}/enrollments")
     public List<EnrollmentResponse> findEnrollments(
             @RequestHeader("Authorization") String authorizationHeader,

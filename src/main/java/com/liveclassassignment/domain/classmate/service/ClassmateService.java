@@ -25,12 +25,6 @@ public class ClassmateService {
         return ClassmateResponse.from(classmateRepository.save(classmate));
     }
 
-    public List<ClassmateResponse> findAll() {
-        return classmateRepository.findAll().stream()
-                .map(ClassmateResponse::from)
-                .toList();
-    }
-
     public List<EnrollmentResponse> findEnrollments(Long classmateId) {
         if (!classmateRepository.existsById(classmateId)) {
             throw new IllegalArgumentException("Classmate not found: " + classmateId);
