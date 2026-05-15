@@ -6,7 +6,9 @@ import com.liveclassassignment.domain.classes.repository.ClassRepository;
 import com.liveclassassignment.domain.classmate.repository.ClassmateRepository;
 import com.liveclassassignment.domain.waitlist.dto.WaitlistCancelResponse;
 import com.liveclassassignment.domain.waitlist.dto.WaitlistResponse;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.redis.core.ZSetOperations;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
@@ -53,6 +55,15 @@ public class WaitlistService {
         }
 
         return new WaitlistCancelResponse(classId, classmateId, true);
+    }
+
+    public Optional<Long> popNextClassmateId(Long classId) {
+        ZSetOperations.TypedTuple<String> next = redisTemplate.opsForZSet().popMin(waitlistKey(classId));
+        if (next == null || next.getValue() == null) {
+            return Optional.empty();
+        }
+
+        return Optional.of(Long.valueOf(next.getValue()));
     }
 
     private void validateClassAndClassmate(Long classId, Long classmateId) {
