@@ -33,12 +33,12 @@ public class EnrollmentController {
     }
 
     @PatchMapping("/{enrollmentId}/confirm")
-    public EnrollmentResponse confirmPayment(
+    public EnrollmentResponse confirmEnrollment(
             @RequestHeader("Authorization") String authorizationHeader,
             @PathVariable Long enrollmentId
     ) {
         AuthMember classmate = authService.requireClassmate(authorizationHeader);
-        return enrollmentService.confirmPayment(enrollmentId, classmate.memberId());
+        return enrollmentService.confirmEnrollment(enrollmentId, classmate.memberId());
     }
 
     @PatchMapping("/{enrollmentId}/cancel")

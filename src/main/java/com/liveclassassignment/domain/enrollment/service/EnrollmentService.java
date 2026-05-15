@@ -57,11 +57,11 @@ public class EnrollmentService {
     }
 
     @Transactional
-    public EnrollmentResponse confirmPayment(Long enrollmentId, Long classmateId) {
+    public EnrollmentResponse confirmEnrollment(Long enrollmentId, Long classmateId) {
         Enrollment enrollment = enrollmentRepository.findById(enrollmentId)
                 .orElseThrow(() -> new IllegalArgumentException("Enrollment not found: " + enrollmentId));
         validateOwner(enrollment, classmateId);
-        enrollment.confirmPayment();
+        enrollment.confirmEnrollment();
         return EnrollmentResponse.from(enrollment);
     }
 
