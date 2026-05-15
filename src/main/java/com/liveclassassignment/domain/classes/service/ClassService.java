@@ -1,6 +1,8 @@
 package com.liveclassassignment.domain.classes.service;
 
 import com.liveclassassignment.common.dto.CursorPageResponse;
+import com.liveclassassignment.common.exception.CustomException;
+import com.liveclassassignment.common.exception.ErrorCode;
 import com.liveclassassignment.domain.classes.dto.ClassEnrollmentResponse;
 import com.liveclassassignment.domain.enrollment.repository.EnrollmentRepository;
 import com.liveclassassignment.domain.enrollment.entity.Enrollment;
@@ -33,7 +35,7 @@ public class ClassService {
     @Transactional
     public ClassResponse create(CreateClassRequest request, Long createrId) {
         Creater creater = createrRepository.findById(createrId)
-                .orElseThrow(() -> new IllegalArgumentException("Creater not found: " + createrId));
+                .orElseThrow(() -> new CustomException(ErrorCode.CREATER_NOT_FOUND));
         LiveClass liveClass = new LiveClass(
                 creater,
                 request.title(),
@@ -59,7 +61,7 @@ public class ClassService {
 
     public ClassDetailResponse findDetail(Long classId) {
         LiveClass liveClass = classRepository.findById(classId)
-                .orElseThrow(() -> new IllegalArgumentException("Class not found: " + classId));
+                .orElseThrow(() -> new CustomException(ErrorCode.CLASS_NOT_FOUND));
         long currentEnrollmentCount = enrollmentRepository.countByLiveClass_IdAndStatusNot(
                 classId,
                 EnrollmentStatus.CANCELLED
@@ -75,7 +77,7 @@ public class ClassService {
             int size
     ) {
         LiveClass liveClass = classRepository.findById(classId)
-                .orElseThrow(() -> new IllegalArgumentException("Class not found: " + classId));
+                .orElseThrow(() -> new CustomException(ErrorCode.CLASS_NOT_FOUND));
         validateOwner(liveClass, createrId);
 
         int requestSize = normalizeSize(size);
@@ -100,7 +102,7 @@ public class ClassService {
     @Transactional
     public ClassResponse open(Long classId, Long createrId) {
         LiveClass liveClass = classRepository.findById(classId)
-                .orElseThrow(() -> new IllegalArgumentException("Class not found: " + classId));
+                .orElseThrow(() -> new CustomException(ErrorCode.CLASS_NOT_FOUND));
         validateOwner(liveClass, createrId);
         liveClass.open();
         return ClassResponse.from(liveClass);
@@ -109,7 +111,7 @@ public class ClassService {
     @Transactional
     public ClassResponse close(Long classId, Long createrId) {
         LiveClass liveClass = classRepository.findById(classId)
-                .orElseThrow(() -> new IllegalArgumentException("Class not found: " + classId));
+                .orElseThrow(() -> new CustomException(ErrorCode.CLASS_NOT_FOUND));
         validateOwner(liveClass, createrId);
         liveClass.close();
         return ClassResponse.from(liveClass);
@@ -117,7 +119,7 @@ public class ClassService {
 
     private void validateOwner(LiveClass liveClass, Long createrId) {
         if (!liveClass.getCreater().getId().equals(createrId)) {
-            throw new IllegalStateException("Only the class creater can change class status.");
+            throw new CustomException(ErrorCode.CLASS_CREATER_FORBIDDEN);
         }
     }
 

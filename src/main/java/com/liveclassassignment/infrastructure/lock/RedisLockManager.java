@@ -1,5 +1,7 @@
 package com.liveclassassignment.infrastructure.lock;
 
+import com.liveclassassignment.common.exception.CustomException;
+import com.liveclassassignment.common.exception.ErrorCode;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Collections;
@@ -49,7 +51,7 @@ public class RedisLockManager {
             sleep();
         }
 
-        throw new IllegalStateException("Failed to acquire distributed lock: " + key);
+        throw new CustomException(ErrorCode.LOCK_ACQUIRE_FAILED);
     }
 
     private void sleep() {
@@ -57,7 +59,7 @@ public class RedisLockManager {
             Thread.sleep(RETRY_INTERVAL.toMillis());
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new IllegalStateException("Interrupted while waiting for distributed lock.", e);
+            throw new CustomException(ErrorCode.LOCK_INTERRUPTED, e);
         }
     }
 }

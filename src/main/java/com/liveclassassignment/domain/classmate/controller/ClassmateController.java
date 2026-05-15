@@ -1,6 +1,8 @@
 package com.liveclassassignment.domain.classmate.controller;
 
 import com.liveclassassignment.common.dto.CursorPageResponse;
+import com.liveclassassignment.common.exception.CustomException;
+import com.liveclassassignment.common.exception.ErrorCode;
 import com.liveclassassignment.domain.auth.dto.AuthMember;
 import com.liveclassassignment.domain.auth.service.AuthService;
 import com.liveclassassignment.domain.classmate.dto.ClassmateResponse;
@@ -44,7 +46,7 @@ public class ClassmateController {
     ) {
         AuthMember classmate = authService.requireClassmate(authorizationHeader);
         if (!classmate.memberId().equals(classmateId)) {
-            throw new IllegalStateException("Only own enrollments can be viewed.");
+            throw new CustomException(ErrorCode.CLASSMATE_FORBIDDEN);
         }
         return classmateService.findEnrollments(classmateId, cursorId, size);
     }

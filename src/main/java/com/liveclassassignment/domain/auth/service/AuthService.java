@@ -1,5 +1,7 @@
 package com.liveclassassignment.domain.auth.service;
 
+import com.liveclassassignment.common.exception.CustomException;
+import com.liveclassassignment.common.exception.ErrorCode;
 import com.liveclassassignment.domain.auth.dto.AuthMember;
 import com.liveclassassignment.domain.auth.dto.LoginRequest;
 import com.liveclassassignment.domain.auth.dto.LoginResponse;
@@ -27,7 +29,7 @@ public class AuthService {
         Optional<Creater> creater = createrRepository.findByEmail(request.email());
 
         if (classmate.isPresent() && creater.isPresent()) {
-            throw new IllegalStateException("Duplicated email exists in classmate and creater.");
+            throw new CustomException(ErrorCode.AUTH_EMAIL_DUPLICATED);
         }
         if (classmate.isPresent()) {
             return loginClassmate(classmate.get());
@@ -36,13 +38,13 @@ public class AuthService {
             return loginCreater(creater.get());
         }
 
-        throw new IllegalArgumentException("Member not found: " + request.email());
+        throw new CustomException(ErrorCode.AUTH_MEMBER_NOT_FOUND);
     }
 
     public AuthMember requireClassmate(String authorizationHeader) {
         AuthMember member = bearerTokenProvider.parse(authorizationHeader);
         if (member.role() != AuthRole.CLASSMATE) {
-            throw new IllegalStateException("Classmate role is required.");
+            throw new CustomException(ErrorCode.AUTH_CLASSMATE_REQUIRED);
         }
         return member;
     }
@@ -50,7 +52,7 @@ public class AuthService {
     public AuthMember requireCreater(String authorizationHeader) {
         AuthMember member = bearerTokenProvider.parse(authorizationHeader);
         if (member.role() != AuthRole.CREATER) {
-            throw new IllegalStateException("Creater role is required.");
+            throw new CustomException(ErrorCode.AUTH_CREATER_REQUIRED);
         }
         return member;
     }

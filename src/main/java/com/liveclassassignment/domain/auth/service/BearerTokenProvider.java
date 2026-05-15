@@ -1,5 +1,7 @@
 package com.liveclassassignment.domain.auth.service;
 
+import com.liveclassassignment.common.exception.CustomException;
+import com.liveclassassignment.common.exception.ErrorCode;
 import com.liveclassassignment.domain.auth.dto.AuthMember;
 import com.liveclassassignment.domain.auth.entity.AuthRole;
 import java.nio.charset.StandardCharsets;
@@ -25,20 +27,24 @@ public class BearerTokenProvider {
 
     public AuthMember parse(String authorizationHeader) {
         if (authorizationHeader == null || !authorizationHeader.startsWith(BEARER_PREFIX)) {
-            throw new IllegalArgumentException("Bearer token is required.");
+            throw new CustomException(ErrorCode.AUTH_TOKEN_REQUIRED);
         }
 
-        String token = authorizationHeader.substring(BEARER_PREFIX.length());
-        String payload = new String(Base64.getUrlDecoder().decode(token), StandardCharsets.UTF_8);
-        String[] parts = payload.split(TOKEN_DELIMITER, 3);
-        if (parts.length != 3) {
-            throw new IllegalArgumentException("Invalid bearer token.");
-        }
+        try {
+            String token = authorizationHeader.substring(BEARER_PREFIX.length());
+            String payload = new String(Base64.getUrlDecoder().decode(token), StandardCharsets.UTF_8);
+            String[] parts = payload.split(TOKEN_DELIMITER, 3);
+            if (parts.length != 3) {
+                throw new CustomException(ErrorCode.AUTH_TOKEN_INVALID);
+            }
 
-        return new AuthMember(
-                Long.valueOf(parts[1]),
-                AuthRole.valueOf(parts[0]),
-                parts[2]
-        );
+            return new AuthMember(
+                    Long.valueOf(parts[1]),
+                    AuthRole.valueOf(parts[0]),
+                    parts[2]
+            );
+        } catch (IllegalArgumentException e) {
+            throw new CustomException(ErrorCode.AUTH_TOKEN_INVALID, e);
+        }
     }
 }

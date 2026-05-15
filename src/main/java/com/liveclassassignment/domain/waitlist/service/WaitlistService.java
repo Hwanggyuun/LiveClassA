@@ -1,5 +1,7 @@
 package com.liveclassassignment.domain.waitlist.service;
 
+import com.liveclassassignment.common.exception.CustomException;
+import com.liveclassassignment.common.exception.ErrorCode;
 import com.liveclassassignment.domain.classes.repository.ClassRepository;
 import com.liveclassassignment.domain.classmate.repository.ClassmateRepository;
 import com.liveclassassignment.domain.waitlist.dto.WaitlistCancelResponse;
@@ -36,7 +38,7 @@ public class WaitlistService {
 
         Long rank = redisTemplate.opsForZSet().rank(waitlistKey(classId), classmateId.toString());
         if (rank == null) {
-            throw new IllegalArgumentException("Classmate is not in waitlist.");
+            throw new CustomException(ErrorCode.WAITLIST_NOT_FOUND);
         }
 
         return new WaitlistResponse(classId, classmateId, rank + 1);
@@ -47,7 +49,7 @@ public class WaitlistService {
 
         Long removedCount = redisTemplate.opsForZSet().remove(waitlistKey(classId), classmateId.toString());
         if (removedCount == null || removedCount == 0) {
-            throw new IllegalArgumentException("Classmate is not in waitlist.");
+            throw new CustomException(ErrorCode.WAITLIST_NOT_FOUND);
         }
 
         return new WaitlistCancelResponse(classId, classmateId, true);
@@ -55,10 +57,10 @@ public class WaitlistService {
 
     private void validateClassAndClassmate(Long classId, Long classmateId) {
         if (!classRepository.existsById(classId)) {
-            throw new IllegalArgumentException("Class not found: " + classId);
+            throw new CustomException(ErrorCode.CLASS_NOT_FOUND);
         }
         if (!classmateRepository.existsById(classmateId)) {
-            throw new IllegalArgumentException("Classmate not found: " + classmateId);
+            throw new CustomException(ErrorCode.CLASSMATE_NOT_FOUND);
         }
     }
 

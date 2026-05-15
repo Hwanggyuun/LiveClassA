@@ -1,6 +1,8 @@
 package com.liveclassassignment.domain.classmate.service;
 
 import com.liveclassassignment.common.dto.CursorPageResponse;
+import com.liveclassassignment.common.exception.CustomException;
+import com.liveclassassignment.common.exception.ErrorCode;
 import com.liveclassassignment.domain.classmate.dto.ClassmateResponse;
 import com.liveclassassignment.domain.classmate.dto.CreateClassmateRequest;
 import com.liveclassassignment.domain.classmate.entity.Classmate;
@@ -32,7 +34,7 @@ public class ClassmateService {
 
     public CursorPageResponse<EnrollmentResponse> findEnrollments(Long classmateId, Long cursorId, int size) {
         if (!classmateRepository.existsById(classmateId)) {
-            throw new IllegalArgumentException("Classmate not found: " + classmateId);
+            throw new CustomException(ErrorCode.CLASSMATE_NOT_FOUND);
         }
 
         int requestSize = normalizeSize(size);

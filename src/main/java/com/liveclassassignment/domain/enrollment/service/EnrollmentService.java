@@ -1,5 +1,7 @@
 package com.liveclassassignment.domain.enrollment.service;
 
+import com.liveclassassignment.common.exception.CustomException;
+import com.liveclassassignment.common.exception.ErrorCode;
 import com.liveclassassignment.domain.classmate.entity.Classmate;
 import com.liveclassassignment.domain.classmate.repository.ClassmateRepository;
 import com.liveclassassignment.domain.enrollment.dto.EnrollmentApplyResponse;
@@ -45,12 +47,12 @@ public class EnrollmentService {
 
     private EnrollmentApplyResponse enrollWithLock(Long classId, Long classmateId) {
         LiveClass liveClass = classRepository.findById(classId)
-                .orElseThrow(() -> new IllegalArgumentException("Class not found: " + classId));
+                .orElseThrow(() -> new CustomException(ErrorCode.CLASS_NOT_FOUND));
         Classmate classmate = classmateRepository.findById(classmateId)
-                .orElseThrow(() -> new IllegalArgumentException("Classmate not found: " + classmateId));
+                .orElseThrow(() -> new CustomException(ErrorCode.CLASSMATE_NOT_FOUND));
 
         if (liveClass.getStatus() != ClassStatus.OPEN) {
-            throw new IllegalStateException("Class is not open for enrollment.");
+            throw new CustomException(ErrorCode.CLASS_NOT_OPEN);
         }
 
         long currentEnrollmentCount = enrollmentRepository.countByLiveClass_IdAndStatusNot(
@@ -69,7 +71,7 @@ public class EnrollmentService {
     @Transactional
     public EnrollmentResponse confirmEnrollment(Long enrollmentId, Long classmateId) {
         Enrollment enrollment = enrollmentRepository.findById(enrollmentId)
-                .orElseThrow(() -> new IllegalArgumentException("Enrollment not found: " + enrollmentId));
+                .orElseThrow(() -> new CustomException(ErrorCode.ENROLLMENT_NOT_FOUND));
         validateOwner(enrollment, classmateId);
         enrollment.confirmEnrollment();
         return EnrollmentResponse.from(enrollment);
@@ -78,7 +80,7 @@ public class EnrollmentService {
     @Transactional
     public EnrollmentResponse cancel(Long enrollmentId, Long classmateId) {
         Enrollment enrollment = enrollmentRepository.findById(enrollmentId)
-                .orElseThrow(() -> new IllegalArgumentException("Enrollment not found: " + enrollmentId));
+                .orElseThrow(() -> new CustomException(ErrorCode.ENROLLMENT_NOT_FOUND));
         validateOwner(enrollment, classmateId);
         enrollment.cancel();
         return EnrollmentResponse.from(enrollment);
@@ -86,7 +88,7 @@ public class EnrollmentService {
 
     private void validateOwner(Enrollment enrollment, Long classmateId) {
         if (!enrollment.getClassmate().getId().equals(classmateId)) {
-            throw new IllegalStateException("Only the enrollment classmate can change enrollment status.");
+            throw new CustomException(ErrorCode.ENROLLMENT_FORBIDDEN);
         }
     }
 }

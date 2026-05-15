@@ -1,5 +1,7 @@
 package com.liveclassassignment.domain.enrollment.entity;
 
+import com.liveclassassignment.common.exception.CustomException;
+import com.liveclassassignment.common.exception.ErrorCode;
 import com.liveclassassignment.domain.classmate.entity.Classmate;
 import com.liveclassassignment.domain.classes.entity.LiveClass;
 import jakarta.persistence.Column;
@@ -74,7 +76,7 @@ public class Enrollment {
     public void cancel() {
         LocalDateTime cancelDeadline = requestedAt.plus(CANCELLABLE_DAYS, ChronoUnit.DAYS);
         if (LocalDateTime.now().isAfter(cancelDeadline)) {
-            throw new IllegalStateException("Enrollment can only be cancelled within 7 days.");
+            throw new CustomException(ErrorCode.ENROLLMENT_CANCEL_PERIOD_EXPIRED);
         }
 
         this.status = EnrollmentStatus.CANCELLED;
