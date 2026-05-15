@@ -13,7 +13,9 @@ import com.liveclassassignment.domain.enrollment.dto.EnrollmentResponse;
 import java.time.Duration;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 @RequiredArgsConstructor
@@ -24,14 +26,16 @@ public class EnrollmentService {
     private final ClassmateRepository classmateRepository;
     private final EnrollmentRepository enrollmentRepository;
     private final RedisLockManager redisLockManager;
+    private final TransactionTemplate transactionTemplate;
 
-    @Transactional
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public EnrollmentResponse enroll(Long classId, Long classmateId) {
         String lockKey = "class:%d:enroll".formatted(classId);
         return redisLockManager.executeWithLock(
                 lockKey,
                 Duration.ofSeconds(3),
-                () -> enrollWithLock(classId, classmateId)
+                Duration.ofSeconds(10),
+                () -> transactionTemplate.execute(status -> enrollWithLock(classId, classmateId))
         );
     }
 
