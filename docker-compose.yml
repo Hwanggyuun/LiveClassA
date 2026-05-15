@@ -47,7 +47,7 @@ services:
       SPRING_DATASOURCE_PASSWORD: liveclass
       SPRING_DATA_REDIS_HOST: redis
       SPRING_DATA_REDIS_PORT: 6379
-      JPA_DDL_AUTO: update
+      JPA_DDL_AUTO: none
     expose:
       - "8080"
     depends_on:
@@ -84,10 +84,28 @@ services:
     volumes:
       - mysql-data:/var/lib/mysql
     healthcheck:
-      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u liveclass -pliveclass"]
+      test:
+        ["CMD-SHELL", "mysqladmin ping -h localhost -u liveclass -pliveclass"]
       interval: 5s
       timeout: 3s
       retries: 20
+    networks:
+      - live-class-network
+
+  k6:
+    image: grafana/k6:0.54.0
+    container_name: live-class-k6
+    profiles:
+      - test
+    environment:
+      BASE_URL: http://nginx
+      CLASS_CAPACITY: 10
+      CLASSMATE_COUNT: 50
+    volumes:
+      - ./k6:/scripts:ro
+    command: run /scripts/enrollment-concurrency.js
+    depends_on:
+      - nginx
     networks:
       - live-class-network
 
